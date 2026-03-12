@@ -2,10 +2,11 @@
 #
 # recreate-eks.sh — Delete and recreate a Multigres cluster on Kubernetes.
 #
-# Usage: recreate-eks.sh <cluster-name> <manifest-path>
+# Usage: recreate-eks.sh <cluster-name> <manifest-path> <s3-bucket>
 #
 # Prerequisites:
 #   - kubectl configured with the correct context
+#   - AWS CLI configured with permissions to empty the backup bucket
 #
 
 set -euo pipefail
@@ -14,13 +15,14 @@ set -euo pipefail
 # Args
 ##############################################################################
 
-if [[ $# -ne 2 ]]; then
-  echo "Usage: $0 <cluster-name> <manifest-path>" >&2
+if [[ $# -ne 3 ]]; then
+  echo "Usage: $0 <cluster-name> <manifest-path> <s3-bucket>" >&2
   exit 1
 fi
 
 CLUSTER="$1"
 MANIFEST="$2"
+S3_BUCKET="$3"
 
 # Label selectors
 SEL_INSTANCE="app.kubernetes.io/instance=${CLUSTER}"
@@ -56,14 +58,24 @@ echo "Deleting PVCs for ${CLUSTER}..."
 kubectl delete pvc "${NS_FLAG[@]}" -l "${SEL_INSTANCE}" --ignore-not-found
 
 ##############################################################################
-# 4. Apply the manifest
+# 4. Wipe S3 backup bucket
+##############################################################################
+# Stale backups from a previous deployment cause the multipooler's postgres
+# monitor to restore as a standby before multiorch can bootstrap a primary,
+# leaving the cluster stuck with no primary.
+
+echo "Wiping S3 backup bucket: s3://${S3_BUCKET} ..."
+aws s3 rm "s3://${S3_BUCKET}" --recursive
+
+##############################################################################
+# 5. Apply the manifest
 ##############################################################################
 
 echo "Applying ${MANIFEST}..."
 kubectl apply -f "${MANIFEST}"
 
 ##############################################################################
-# 5. Done
+# 6. Done
 ##############################################################################
 
 echo "-----------------------------------------------------------"

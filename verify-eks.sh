@@ -236,7 +236,7 @@ check_standby_init() {
     local logs
     logs=$(kubectl logs "${NS_FLAG[@]}" "$pod" -c multipooler 2>/dev/null) || continue
     local count
-    count=$(echo "$logs" | grep '"event_type":"standby.init"' |
+    count=$(echo "$logs" | grep '"event_type":"restore.attempt"' |
             grep -c '"outcome":"success"' || true)
     total_success=$((total_success + count))
   done
@@ -244,7 +244,7 @@ check_standby_init() {
   if [[ $total_success -ge $expected_standbys ]]; then
     pass "Standby restores completed (${total_success}/${expected_standbys})"
   else
-    fail "Standby restores: ${total_success}/${expected_standbys} standby.init success events"
+    fail "Standby restores: ${total_success}/${expected_standbys} restore.attempt success events"
   fi
 }
 
@@ -281,7 +281,7 @@ check_replication() {
     # Determine if this pod is the primary
     local is_recovery
     is_recovery=$(kubectl exec "${NS_FLAG[@]}" "$pod" -c postgres \
-      -- psql -U postgres -d postgres -tAc "SELECT pg_is_in_recovery();" 2>/dev/null) || {
+      -- psql -h 127.0.0.1 -U postgres -d postgres -tAc "SELECT pg_is_in_recovery();" 2>/dev/null) || {
       errors+="  ${pod}: could not connect to postgres\n"
       all_ok=false
       continue
@@ -293,7 +293,7 @@ check_replication() {
       # Primary: check pg_stat_replication
       local rep_count
       rep_count=$(kubectl exec "${NS_FLAG[@]}" "$pod" -c postgres \
-        -- psql -U postgres -d postgres -tAc \
+        -- psql -h 127.0.0.1 -U postgres -d postgres -tAc \
         "SELECT count(*) FROM pg_stat_replication WHERE state = 'streaming';" 2>/dev/null)
       rep_count=$(echo "$rep_count" | tr -d '[:space:]')
 
@@ -307,7 +307,7 @@ check_replication() {
       # Standby: check pg_stat_wal_receiver
       local wal_status
       wal_status=$(kubectl exec "${NS_FLAG[@]}" "$pod" -c postgres \
-        -- psql -U postgres -d postgres -tAc \
+        -- psql -h 127.0.0.1 -U postgres -d postgres -tAc \
         "SELECT status FROM pg_stat_wal_receiver;" 2>/dev/null)
       wal_status=$(echo "$wal_status" | tr -d '[:space:]')
 
