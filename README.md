@@ -6,6 +6,7 @@ Operational scripts for Multigres clusters on Kubernetes. These scripts are most
 
 | Script | Purpose |
 |--------|---------|
+| `recreate-eks.sh <cluster-name> <manifest-path>` | Delete and recreate a Multigres cluster from a manifest |
 | `verify-eks.sh <cluster-name>` | Verify a deployed Multigres cluster is fully healthy |
 
 ## Prerequisites
