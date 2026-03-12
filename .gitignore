@@ -1,0 +1,14 @@
+*.yaml
+*.yml
+.claude/
+
+# Editor swap/backup files
+*.swp
+*.swo
+*~
+\#*\#
+.#*
+
+# OS files
+.DS_Store
+Thumbs.db
