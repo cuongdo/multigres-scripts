@@ -1,5 +1,7 @@
 # multigres-scripts
 
+**These are not official scripts for Multigres.**
+
 Operational scripts for Multigres clusters on Kubernetes. These scripts are mostly vibe-coded, so they don't belong in the official repos. Use at your own risk.
 
 ## Scripts
